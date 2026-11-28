@@ -1,3 +1,4 @@
+commit 4 
 #include <iostream>
 #include <string>
 #include <queue>
@@ -253,7 +254,7 @@ void printall() {
 }
 
 void searchTickets() {
-    int id = getnum("ticket to search: ", 1, 100000);
+    int id = getnum("ticket to search ", 1, 100000);
     tkt* t = findTicket(id);
 
     if (t == nullptr)
@@ -265,6 +266,42 @@ void searchTickets() {
     }
 }
 
+void donext() {
+    tkt* t = nullptr;
+
+    if (!heap.empty()) {
+        t = heap[0];
+    }
+    else if (!normalQueue.empty()) {
+        t = normalQueue.front();
+    }
+    else {
+        cout << "no tickets\n";
+        return;
+    }
+
+    t->done = true;
+    urgencysort();
+    cout << "done ";
+    print(t);
+}
+
 int main() {
+    int choice = 0;
+
+    while (choice != 7) 
+    {
+        cout << "\n1 add\n2 edit\n3 delete\n4 print all\n5 search\n6 handle next\n7 exit\n";
+
+        choice = getnum("choose ", 1, 7);
+
+        if (choice == 1) add();
+        else if (choice == 2) edit();
+        else if (choice == 3) dell();
+        else if (choice == 4) printall();
+        else if (choice == 5) searchTickets();
+        else if (choice == 6) donext();
+    }
+
     return 0;
 }
