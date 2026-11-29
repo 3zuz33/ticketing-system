@@ -1,4 +1,4 @@
-# CS214 Ticketing System
+Ticketing System
 
 C++ customer-support ticket system.
 
