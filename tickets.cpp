@@ -1,4 +1,3 @@
-commit 4 
 #include <iostream>
 #include <string>
 #include <queue>
@@ -6,6 +5,9 @@ commit 4
 #include <utility>
 #include <sstream>
 #include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <filesystem>
 using namespace std;
 
 
@@ -166,6 +168,11 @@ void print(tkt* t) {
 }
 
 void add() {
+    if (nextId > 100000) {
+        cout << "error\t";
+        return;
+    }
+
     tkt details;
     details.name = gettxt("name");
     details.problem = gettxt("issue");
@@ -286,12 +293,80 @@ void donext() {
     print(t);
 }
 
+// Free all ticket nodes before closing.
+void cleanup() {
+    normalQueue = queue<tkt*>();
+    heap.clear();
+
+    while (head != nullptr) {
+        tkt* old = head;
+        head = head->next;
+        delete old;
+    }
+}
+
+// Read tickets from the file into the linked list.
+bool load() {
+    if (!filesystem::exists("tickets.txt")) return true;
+
+    ifstream file("tickets.txt");
+    if (!(file >> nextId) || nextId < 1 || nextId > 100001) return false;
+
+    int previousId = 0;
+    while (file >> ws && !file.eof()) {
+        tkt details;
+        int status;
+        if (!(file >> details.id >> details.ergency >> status
+                   >> quoted(details.name) >> quoted(details.problem))) return false;
+
+        if (details.id <= previousId || details.id >= nextId ||
+            details.ergency < 1 || details.ergency > 3 || status < 0 || status > 1 ||
+            details.name.find_first_not_of(" \t\r") == string::npos ||
+            details.problem.find_first_not_of(" \t\r") == string::npos) return false;
+
+        details.done = (status == 1);
+        details.next = nullptr;
+        tkt* t = new tkt;
+        *t = details;
+        listend(t);
+        previousId = t->id;
+    }
+    if (!file.eof()) return false;
+    urgencysort();
+    return true;
+}
+
+// Wput tickets in file 
+bool save() {
+    ofstream file("tickets.txt");
+    if (!file) return false;
+
+    file << nextId << '\n';
+    tkt* current = head;
+    while (current != nullptr) {
+        file << current->id << ' ' << current->ergency << ' ' << current->done << ' '
+             << quoted(current->name) << ' ' << quoted(current->problem) << '\n';
+        current = current->next;
+    }
+    file.close();
+    if (!file) {
+        cout << "write failed\n";
+        return false;
+    }
+    return true;
+}
 int main() {
+    if (!load()) {
+        cout << "error reading file mo chnages made \n";
+        cleanup();
+        return 1;
+    }
+
     int choice = 0;
 
     while (choice != 7) 
     {
-        cout << "\n1 add\n2 edit\n3 delete\n4 print all\n5 search\n6 handle next\n7 exit\n";
+        cout << "\n1 add\n2 edit\n3 delete\n4 print all\n5 search\n6 handle next\n7 save and exit\n";
 
         choice = getnum("choose ", 1, 7);
 
@@ -301,7 +376,17 @@ int main() {
         else if (choice == 4) printall();
         else if (choice == 5) searchTickets();
         else if (choice == 6) donext();
+        else if (choice == 7) {
+            if (save()) {
+                cout << "saved\n";
+            }
+            else {
+                cout << "save failed; try again\n";
+                choice = 0;
+            }
+        }
     }
 
+    cleanup();
     return 0;
 }
